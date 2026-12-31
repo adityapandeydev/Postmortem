@@ -1,0 +1,7 @@
+/target/
+/postmortem.json
+/*.sqlite*
+graphify-out/
+strix_runs/
+.agents/
+.env

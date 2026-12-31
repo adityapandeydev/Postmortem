@@ -1,0 +1,3 @@
+{"id":"aBcdef12","createdAt":2345,"status":"resign","variant":"standard","clocks":[6000,5901],"opening":{"name":"French Defense"},"pgn":"[Site \"https://lichess.org/aBcdef12\"]\n[White \"Bob\"]\n[Black \"eve\"]\n\n1. e4 e6 0-1"}
+{"id":"bbbbbbbb","createdAt":2000,"status":"mate","variant":"atomic"}
+{"id":"cccccccc","createdAt":1500,"status":"started","variant":"standard"}
