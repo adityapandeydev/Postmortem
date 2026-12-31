@@ -5,6 +5,8 @@ edition = "2024"
 license = "GPL-3.0-or-later"
 
 [dependencies]
+ctrlc = "3.5.4"
+serde = { version = "1", features = ["derive"] }
 axum = "0.8.9"
 tokio = { version = "1", features = ["rt-multi-thread", "net"] }
 webbrowser = "1.2"

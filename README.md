@@ -1,7 +1,58 @@
 # Postmortem
 
-A local, single-user chess archive and replay viewer. Engine analysis, reports
-and training are future milestones.
+A local, single-user chess archive and replay viewer with native Stockfish
+analysis. Weakness reports and training are future milestones.
+
+## Analyse
+
+Download [Stockfish](https://stockfishchess.org/download/) for your CPU.
+Put the executable on PATH as `stockfish` or set `stockfish_path` in
+`postmortem.json` alongside your usernames. The configured path takes
+priority. Forward slashes also work in Windows paths. Stockfish runs locally
+and is separate from the app binary.
+
+```json
+{
+  "stockfish_path": "C:/Tools/Stockfish/stockfish.exe",
+  "workers": 2,
+  "nodes": 20000,
+  "review_nodes": 100000,
+  "thresholds": [5, 10, 15]
+}
+```
+
+From your archive directory, try `postmortem analyse --limit 5` to process
+the five newest **pending** games. Repeating the command picks up the next
+batch. Run `postmortem analyse` for all remaining games. For a source build,
+use `cargo run --locked -- analyse --limit 5`. Start or refresh the viewer
+after analysis. Look for **Analysed** in Archive.
+
+- One or two workers by default, each with one search thread and a 16 MiB
+  hash table. ETA uses elapsed time per completed game. Ctrl+C requests a
+  stop after active searches. Each position commits immediately. A game
+  appears as analysed only after both passes finish. Interrupted games
+  reuse their cached positions on the next run.
+- The cache keys include FEN, engine name/version, node budget and MultiPV.
+  Each fixed-node search starts with cleared hash state. Position-only
+  evaluation retains the halfmove clock but cannot infer prior repetitions.
+  Search errors or a 45-second timeout trigger up to two restart attempts.
+  Reduce node counts if a slow machine repeatedly times out.
+- Every main-line position including the start is scored for White. The
+  mover's loss is the fall in their winning chances, in percentage points.
+  Mate is 100% for the winner. The default inclusive thresholds are 5 for
+  inaccuracy, 10 for mistake and 15 for blunder. Candidates get deeper
+  searches on both sides of the move with up to three principal variations.
+  Only losses that still qualify and differ from the best move are marked.
+  Changes to thresholds reuse scores. Changing engine version or budgets
+  also queues games again. Existing results remain visible until replaced.
+
+The graph shows White's winning chances. Click to jump to a position.
+Squares, diamonds and triangles correspond to ?!, ? and ?? in the move list.
+The arrow shows the best continuation for the **current** side to move.
+Click its move name to hide it. **Instead** returns to the position before
+the flagged move. Hover the suggested move for the line. **Evaluate position**
+scores a trial variation, a temporary PGN position or an unanalysed position
+on demand without adding a game to the archive.
 
 ## Replay
 
@@ -101,12 +152,15 @@ change. After changing locked dependencies, run `npm --prefix ui ci`.
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
+cargo test -- --include-ignored
 npm --prefix ui run check
 node --test ui/tests/replay.test.mjs
 ```
 
 Tests use local PGN and reduced JSON/NDJSON response fixtures. They never
-contact either service.
+contact either service. The optional `--include-ignored` run exercises the
+configured Stockfish executable, including crash recovery and a short
+import-to-replay check.
 
 The board uses the Cburnett pieces distributed with
 [@lichess-org/chessground](https://github.com/lichess-org/chessground).

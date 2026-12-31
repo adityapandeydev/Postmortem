@@ -15,7 +15,8 @@ import {
   ChessKnight,
   Clock3,
 } from 'lucide-react'
-import { opposite, type Color } from 'chessops'
+import { fen, opposite, type Color } from 'chessops'
+import { Evaluation } from './Evaluation'
 import { decode, end, type Step, type Source, type Summary } from './replay'
 import { Board } from './Board'
 import { Score } from './Score'
@@ -44,6 +45,20 @@ function App() {
   const [step, setStep] = useState(root)
   const [side, orient] = useState<Color>('white')
   const [playing, play] = useState(false)
+  const [working, setWorking] = useState(false)
+  const [arrows, setArrows] = useState(true)
+  async function evaluate() {
+    play(false)
+    setWorking(true)
+    warn('')
+    try {
+      step.live = await request<NonNullable<Step['live']>>('evaluate', fen.makeFen(step.pos.toSetup()))
+    } catch (e) {
+      warn(e instanceof Error ? e.message : String(e))
+    } finally {
+      setWorking(false)
+    }
+  }
   const [speed, tempo] = useState(1000)
   const [archive, setArchive] = useState<Summary[]>([])
   const [files, setFiles] = useState<Source[]>([])
@@ -226,10 +241,15 @@ function App() {
       <main>
         <section>
           {player(opposite(side))}
-          <Board step={step} side={side} go={go} />
+          <Board
+            step={step}
+            side={side}
+            go={go}
+            arrow={arrows ? (step.live?.score ?? step.point?.score)?.pv[0] : undefined}
+          />
           {player(side)}
         </section>
-        <aside>
+        <aside className={source?.analysis ? 'analysed' : ''}>
           <div className="info">
             <small>{source ? 'Game replay' : 'Free play'}</small>
             <h1>
@@ -249,6 +269,16 @@ function App() {
               </button>
             )}
           </div>
+          <Evaluation
+            analysis={source?.analysis}
+            step={step}
+            root={root}
+            go={go}
+            working={working}
+            evaluate={evaluate}
+            arrows={arrows}
+            toggle={() => setArrows(!arrows)}
+          />
           <div className="tools">
             <strong>Moves</strong>
             <button title="Flip board" aria-label="Flip board" onClick={() => orient(opposite(side))}>
@@ -377,6 +407,7 @@ function App() {
                   </b>
                   <span>
                     {g.date} · {g.result}
+                    {g.analysed ? ' · Analysed' : ''}
                   </span>
                 </button>
               ))}

@@ -497,3 +497,109 @@ textarea {
     transform: none;
   }
 }
+.evaluation {
+  flex: none;
+  padding: 8px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.analysed .info {
+  padding: 14px 22px 12px;
+  max-height: 26%;
+}
+.analysed h1 {
+  font-size: 23px;
+  margin: 3px 0;
+}
+.analysed .meta {
+  margin: 3px 0;
+}
+.eval-head,
+.review {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.eval-head b {
+  font:
+    700 17px Consolas,
+    monospace;
+  color: var(--ink);
+}
+.evaluation button {
+  min-height: 30px;
+  font-size: 13px;
+  padding: 0 9px;
+}
+.eval-head button,
+.review button {
+  margin-left: auto;
+}
+.eval-head button[aria-pressed='true'] {
+  color: #184966;
+  background: #e5eff4;
+}
+.evaluation .analyse {
+  width: 100%;
+  background: #e8eee7;
+  color: var(--ink);
+}
+.balance {
+  border: 1px solid #6a7771;
+  background: #273932;
+  border-radius: 4px;
+  height: 9px;
+  overflow: hidden;
+  margin: 6px 0;
+}
+.balance div {
+  background: white;
+  height: 100%;
+}
+.evaluation .graph {
+  width: 100%;
+  height: 62px;
+  padding: 0;
+  border: 1px solid #b5c6bc;
+  border-radius: 5px;
+  background: #cbd9d0;
+  overflow: hidden;
+  cursor: crosshair;
+}
+.evaluation .graph svg {
+  height: 100%;
+  width: 100%;
+}
+.evaluation .graph:active {
+  transform: none;
+}
+.review {
+  color: #8e3c1c;
+  margin-top: 4px;
+  gap: 0;
+}
+.review button {
+  text-decoration: underline;
+}
+.row .mark {
+  font-weight: 700;
+  color: #943b19;
+}
+.row [aria-current] .mark {
+  color: #ffda92;
+}
+@media (max-width: 800px), (max-height: 560px) {
+  aside.analysed {
+    height: 590px;
+  }
+  .evaluation {
+    padding: 6px 14px;
+  }
+  .analysed .info {
+    padding: 9px 14px;
+  }
+  .analysed h1 {
+    font-size: 20px;
+  }
+}

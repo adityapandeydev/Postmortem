@@ -19,6 +19,11 @@ export function Score({ root, current, go }: { root: Step; current: Step; go: (s
     return (
       <button aria-current={s === current ? 'step' : undefined} onClick={() => go(s)}>
         {s.label}
+        {s.point?.review && (
+          <span className="mark" title={s.point.review.severity} aria-label={s.point.review.severity}>
+            {{ Inaccuracy: '?!', Mistake: '?', Blunder: '??' }[s.point.review.severity]}
+          </span>
+        )}
       </button>
     )
   }

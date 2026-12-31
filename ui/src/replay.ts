@@ -1,6 +1,7 @@
 import { Chess, parseUci, compat, pgn, san, type Color, type Position, type SquareName } from 'chessops'
 
 export type Summary = {
+  analysed?: boolean
   id?: number
   white?: string
   black?: string
@@ -8,7 +9,33 @@ export type Summary = {
   result?: string
   opening?: string
 }
-export type Source = Summary & { raw: string; clocks?: (number | null)[]; color?: Color }
+export type EngineLine = {
+  cp: number | null
+  mate: number | null
+  white: number
+  pv: string[]
+  san: string
+}
+export type Point = {
+  score: EngineLine
+  review?: {
+    severity: 'Inaccuracy' | 'Mistake' | 'Blunder'
+    loss: number
+    before: EngineLine[]
+    after: EngineLine[]
+  } | null
+}
+export type Analysis = {
+  engine: string
+  points: Point[]
+  settings: { nodes: number; review_nodes: number }
+}
+export type Source = Summary & {
+  raw: string
+  clocks?: (number | null)[]
+  color?: Color
+  analysis?: Analysis
+}
 
 export type Step = {
   parent?: Step
@@ -19,6 +46,8 @@ export type Step = {
   last?: SquareName[]
   clocks: Partial<Record<Color, number>>
   custom?: boolean
+  point?: Point
+  live?: { engine: string; score: EngineLine }
 }
 
 function note(comments: string[] = []) {
@@ -32,10 +61,25 @@ export function decode(source?: Source) {
   const game = source && pgn.parsePgn(source.raw)[0]
   if (source && !game) throw Error('Unable to read this game.')
   const headers = game?.headers ?? new Map<string, string>()
+  // Keep the chart, arrow and score in sync with the deeper review.
+  const points = source?.analysis?.points
+  points?.forEach((point, i) => {
+    if (point.review && i > 0) {
+      points[i - 1].score = point.review.before[0]
+      point.score = point.review.after[0]
+    }
+  })
   const pos = game ? pgn.startingPosition(headers).unwrap() : Chess.default()
   const base = headers.get('TimeControl')?.match(/^(\d+)(?:\+\d+)?$/)?.[1]
   const clocks = base && !headers.has('FEN') ? { white: Number(base), black: Number(base) } : {}
-  const root: Step = { pos, label: 'Start', next: [], clocks, note: note(game?.comments) }
+  const root: Step = {
+    pos,
+    label: 'Start',
+    next: [],
+    clocks,
+    note: note(game?.comments),
+    point: source?.analysis?.points[0],
+  }
   const queue: [Step, pgn.Node<pgn.PgnNodeData>, number | undefined][] = game
     ? [[root, game.moves, 0]]
     : []
@@ -56,6 +100,7 @@ export function decode(source?: Source) {
       const marks =
         data.nags?.map((n) => ['', '!', '?', '!!', '??', '!?', '?!'][n] ?? ' $' + n).join('') ?? ''
       const step: Step = {
+        point: main ? source?.analysis?.points[index + 1] : undefined,
         pos: position,
         parent,
         next: [],

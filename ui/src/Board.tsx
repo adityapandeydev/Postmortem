@@ -1,11 +1,21 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Chessground } from '@lichess-org/chessground'
-import { compat, fen, parseSquare, type Color } from 'chessops'
+import { compat, fen, parseSquare, type Color, type SquareName } from 'chessops'
 import { tryMove, type Step } from './replay'
 import '@lichess-org/chessground/assets/chessground.base.css'
 import '@lichess-org/chessground/assets/chessground.cburnett.css'
 
-export function Board({ step, side, go }: { step: Step; side: Color; go: (s: Step) => void }) {
+export function Board({
+  step,
+  side,
+  go,
+  arrow,
+}: {
+  step: Step
+  side: Color
+  go: (s: Step) => void
+  arrow?: string
+}) {
   const host = useRef<HTMLDivElement>(null)
   const api = useRef<ReturnType<typeof Chessground> | null>(null)
   const [promotion, promote] = useState('')
@@ -39,7 +49,18 @@ export function Board({ step, side, go }: { step: Step; side: Color; go: (s: Ste
         },
       },
     })
-  }, [step, side, go, promotion])
+    api.current!.setAutoShapes(
+      arrow
+        ? [
+            {
+              orig: arrow.slice(0, 2) as SquareName,
+              dest: arrow.slice(2, 4) as SquareName,
+              brush: 'blue',
+            },
+          ]
+        : [],
+    )
+  }, [step, side, go, promotion, arrow])
   return (
     <div className="board" aria-label="Chessboard">
       <div ref={host} className="cg-wrap" />

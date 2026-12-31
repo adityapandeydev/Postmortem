@@ -8,7 +8,7 @@ use axum::{
     response::{Html, Response},
     routing::{get, post},
 };
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
 use serde_json::{Value, json};
 
 const DATABASE: &str = "postmortem.sqlite3";
@@ -16,20 +16,22 @@ type Reply = Result<Json<Value>, (StatusCode, String)>;
 
 fn archive(db: &Connection) -> rusqlite::Result<Value> {
     let mut query = db.prepare(
-        "SELECT id,white,black,played_on,result,opening FROM games
+        "SELECT id,white,black,played_on,result,opening,EXISTS(
+           SELECT 1 FROM analyses WHERE game_id=games.id) FROM games
          ORDER BY played_on DESC,utc_time DESC,id DESC",
     )?;
     let rows = query.query_map([], |row| {
         let field = |i: usize| row.get::<_, Option<String>>(i);
         Ok(json!({
             "id": row.get::<_,i64>(0)?, "white": field(1)?, "black": field(2)?,
-            "date": field(3)?, "result": field(4)?, "opening": field(5)?
+            "date": field(3)?, "result": field(4)?, "opening": field(5)?,
+            "analysed":row.get::<_,bool>(6)?
         }))
     })?;
     Ok(Value::Array(rows.collect::<rusqlite::Result<_>>()?))
 }
 
-fn game(db: &Connection, id: i64) -> rusqlite::Result<Value> {
+pub(crate) fn game(db: &Connection, id: i64) -> rusqlite::Result<Value> {
     let (raw, opening, color): (String, Option<String>, Option<String>) = db.query_row(
         "SELECT pgn,opening,my_color FROM games WHERE id=?",
         [id],
@@ -39,7 +41,47 @@ fn game(db: &Connection, id: i64) -> rusqlite::Result<Value> {
     let clocks = query
         .query_map([id], |r| r.get::<_, Option<i64>>(0))?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(json!({"raw":raw,"opening":opening,"color":color,"clocks":clocks}))
+    let analysis = db
+        .query_row(
+            "SELECT engine,positions,settings FROM analyses WHERE game_id=?",
+            [id],
+            |row| {
+                let parse = |i: usize| -> rusqlite::Result<Value> {
+                    serde_json::from_str(&row.get::<_, String>(i)?).map_err(|e| {
+                        rusqlite::Error::FromSqlConversionFailure(
+                            i,
+                            rusqlite::types::Type::Text,
+                            Box::new(e),
+                        )
+                    })
+                };
+                Ok(json!({
+                    "engine": row.get::<_,String>(0)?,
+                    "points": parse(1)?,
+                    "settings": parse(2)?
+                }))
+            },
+        )
+        .optional()?;
+    Ok(json!({"raw":raw,"opening":opening,"color":color,"clocks":clocks,"analysis":analysis}))
+}
+
+async fn evaluate(fen: String) -> Reply {
+    static LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let guard = LOCK.try_lock().map_err(|_| {
+        (
+            StatusCode::TOO_MANY_REQUESTS,
+            "Engine busy. Try again shortly.".to_owned(),
+        )
+    })?;
+    tokio::task::spawn_blocking(move || {
+        let _guard = guard;
+        crate::analysis::evaluate_position(&fen)
+    })
+    .await
+    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?
+    .map(Json)
+    .map_err(|e| (StatusCode::UNPROCESSABLE_ENTITY, format!("{e:#}")))
 }
 
 async fn read(f: impl FnOnce(&Connection) -> rusqlite::Result<Value> + Send + 'static) -> Reply {
@@ -148,6 +190,10 @@ async fn listen() -> Result<()> {
             get(async |Path(id): Path<i64>| read(move |db| game(db, id)).await),
         )
         .route("/api/replay", post(open))
+        .route(
+            "/api/evaluate",
+            post(evaluate).layer(DefaultBodyLimit::max(256)),
+        )
         .layer(DefaultBodyLimit::max(32 * 1024 * 1024))
         .layer(local_only);
     println!("Postmortem at {url}  (Ctrl+C to stop)");
