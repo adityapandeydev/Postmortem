@@ -184,6 +184,7 @@ async fn listen() -> Result<()> {
         )
         .route("/viewer.js", get(js))
         .route("/viewer.css", get(css))
+        .route("/README.md", get(async || include_str!("../README.md")))
         .route("/api/games", get(async || read(archive).await))
         .route(
             "/api/games/{id}",
