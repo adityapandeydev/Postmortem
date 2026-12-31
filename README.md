@@ -1,11 +1,33 @@
 # Postmortem
 
-A local, single-user chess archive. Milestone 1 implements import and SQLite storage.
-Replay, analysis, reports and training are future milestones.
+A local, single-user chess archive and replay viewer. Engine analysis, reports
+and training are future milestones.
+
+## Replay
+
+Run `cargo run --locked -- serve` or `postmortem serve`. The browser opens a
+local Axum server on a free port on 127.0.0.1. The terminal prints the URL.
+Press Ctrl+C there to stop it. The compiled binary embeds the Vite build,
+including the board pieces. No separate frontend server is required.
+
+The latest archived game opens with your side at the bottom when known.
+Use **Archive** to search by player, opening or date. Without games, you can
+play from the starting position. Use **Open PGN** to paste or choose a UTF-8
+file, or drop one onto the workspace. Temporary replay accepts up to 32 MiB
+per request and lets you choose among multiple games. It never writes games
+to the database. Rust validates the main line. The browser reads annotations
+and variations with chessops and renders the position with Chessground.
+
+Click a move or use Left, Right, Home and End. Right and End follow the first
+continuation of the current line. Select another branch in the move list.
+Playback runs from 0.5× to 4×. Drag pieces or tap two squares to try a legal
+move. Trial moves last until you switch games or reload. A dash means the
+clock is unknown. The starting time comes from simple time controls, and
+later times come from recorded clocks. Trial moves have no recorded clocks.
 
 ## Import
 
-Use a recent stable Rust toolchain with a native C/C++ build environment
+For source builds, install Node.js 24 with npm and a recent stable Rust toolchain with a native C/C++ build environment
 (MSVC Build Tools and Windows SDK on Windows) and CMake. SQLite is bundled.
 Run from the directory where you want your archive to live.
 
@@ -71,13 +93,22 @@ both providers. `pgn.rs` combines pgn-reader with shakmaty. `storage.rs` applies
 numbered migrations via SQLite user_version and writes games, moves (one-based
 ply, SAN and milliseconds remaining), and per-account checkpoints.
 
+`build.rs` runs npm ci on the first build and builds the UI when its inputs
+change. After changing locked dependencies, run `npm --prefix ui ci`.
+`server.rs` serves the embedded files, archive reads and temporary replay.
+
 ```sh
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
+npm --prefix ui run check
+node --test ui/tests/replay.test.mjs
 ```
 
 Tests use local PGN and reduced JSON/NDJSON response fixtures. They never
-contact either service. There is no TypeScript project in this milestone.
+contact either service.
+
+The board uses the Cburnett pieces distributed with
+[@lichess-org/chessground](https://github.com/lichess-org/chessground).
 
 Licensed under GPL-3.0-or-later. See [LICENSE](LICENSE).

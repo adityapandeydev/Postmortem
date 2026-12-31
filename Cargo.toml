@@ -5,6 +5,9 @@ edition = "2024"
 license = "GPL-3.0-or-later"
 
 [dependencies]
+axum = "0.8.9"
+tokio = { version = "1", features = ["rt-multi-thread", "net"] }
+webbrowser = "1.2"
 anyhow = "1"
 pgn-reader = "0.30"
 rusqlite = { version = "0.44", features = ["bundled"] }

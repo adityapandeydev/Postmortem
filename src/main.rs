@@ -1,14 +1,18 @@
 mod config;
 mod online;
 mod pgn;
+mod server;
 mod storage;
 use anyhow::{Context, Result, bail};
 use storage::Import;
 
 fn main() -> anyhow::Result<()> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if args.len() == 1 && args[0] == "serve" {
+        return server::serve();
+    }
     if args.first().is_none_or(|v| v != "import") || args.len() > 2 {
-        bail!("usage: postmortem import [file.pgn]")
+        bail!("usage: postmortem import [file.pgn] | serve")
     }
     let accounts = config::Accounts::load()?;
     let mut db = rusqlite::Connection::open("postmortem.sqlite3")?;
