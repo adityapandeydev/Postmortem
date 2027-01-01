@@ -7,6 +7,7 @@ mod report;
 mod server;
 mod storage;
 mod tactics;
+mod training;
 use anyhow::{Context, Result, bail};
 use storage::Import;
 

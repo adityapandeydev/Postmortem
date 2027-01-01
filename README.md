@@ -4,6 +4,7 @@ I built Postmortem as a local chess archive and analysis tool for one player.
 It imports standard chess games from Chess.com, Lichess and PGN files, runs
 Stockfish on both sides of each game, and shows the results on a replay board.
 The report compares recurring errors with those of the opponents in the same games.
+Training turns selected mistakes from my games into puzzles on the replay board.
 
 The application is a single Rust executable with an embedded React and
 TypeScript interface. SQLite holds the archive. Stockfish runs as a separate
@@ -113,6 +114,26 @@ I use the position before the move for each classification.
 
 SQLite caches the classifications on first use and invalidates them when
 analysis replaces a game's results.
+
+## Training
+
+When I open **Train**, the app reads the deeper Stockfish searches for my
+confirmed mistakes and blunders. It stores the position before each move,
+the move I played, the best continuation and the accepted moves in SQLite.
+Grading works offline without starting Stockfish.
+
+I require at least two legal moves and a winning chance of at least 35% for
+the best move. I accept moves within 3 percentage points of the best and
+require the next move to be at least 8 points behind the best. If all three
+engine lines qualify, I skip the position because a fourth move could be
+equally good. I also skip positions where my original move qualifies.
+
+Play one move to see the result. **View game** opens the replay immediately
+before the mistake. A miss resets the streak and brings the position back
+in 10 minutes. A correct answer schedules it for the next day, then doubles
+the interval on each success up to 32 days. Due reviews come before new
+puzzles. The schedule belongs to the full FEN, so reanalysing a game
+refreshes its answers and preserves reviews for unchanged positions.
 
 ## Running from source
 

@@ -17,11 +17,12 @@ import {
 } from 'lucide-react'
 import { fen, opposite, type Color } from 'chessops'
 import { Evaluation } from './Evaluation'
-import { decode, end, type Step, type Source, type Summary } from './replay'
+import { decode, end, tryMove, type Step, type Source, type Summary } from './replay'
 import { Board } from './Board'
 import { Score } from './Score'
 import './style.css'
 import { Report } from './Report'
+import { Training } from './Training'
 
 async function request<T>(path: string, body?: string): Promise<T> {
   const res = await fetch('/api/' + path, body === undefined ? {} : { method: 'POST', body })
@@ -42,7 +43,8 @@ function clock(seconds?: number) {
 
 function App() {
   const [game, setGame] = useState(() => decode())
-  const [page, setPage] = useState<'start' | 'report' | 'board'>('start')
+  const [page, setPage] = useState<'train' | 'report' | 'board'>('board')
+  const [visitedReport, visitReport] = useState(false)
   const [origin, setOrigin] = useState<{ step: Step; title: string }>()
   const { root, headers, source } = game
   const [step, setStep] = useState(root)
@@ -91,7 +93,7 @@ function App() {
       if (!position) throw Error('This position is no longer available. Refresh the report.')
     }
     setOrigin(title ? { step: position, title } : undefined)
-    if (page === 'report') setPage('board')
+    setPage('board')
     window.scrollTo(0, 0)
     setGame(next)
     go(position)
@@ -144,7 +146,7 @@ function App() {
   }, [playing, speed, step])
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (page === 'report') return
+      if (page !== 'board') return
       if (
         document.querySelector('dialog[open]') ||
         e.altKey ||
@@ -235,14 +237,24 @@ function App() {
         </div>
         <button
           disabled={busy}
-          className="switch"
           onClick={() => {
             play(false)
+            visitReport(true)
             setPage(page === 'report' ? 'board' : 'report')
             window.scrollTo(0, 0)
           }}
         >
           {page === 'report' ? 'Board' : 'Report'}
+        </button>
+        <button
+          disabled={busy}
+          onClick={() => {
+            play(false)
+            setPage(page === 'train' ? 'board' : 'train')
+            window.scrollTo(0, 0)
+          }}
+        >
+          {page === 'train' ? 'Board' : 'Train'}
         </button>
         <button
           disabled={busy}
@@ -261,7 +273,7 @@ function App() {
       </header>
       {!panel && message}
       {busy && <div role="status">Loading games…</div>}
-      {page !== 'start' && (
+      {visitedReport && (
         <div hidden={page !== 'report'}>
           <Report
             jump={(id, ply, title) =>
@@ -270,14 +282,21 @@ function App() {
           />
         </div>
       )}
-      {page !== 'report' && (
+      {page === 'train' && (
+        <Training
+          jump={(id, ply, played) =>
+            void run(async () => load(await request<Source>('games/' + id), ply - 1, played))
+          }
+        />
+      )}
+      {page === 'board' && (
         <main>
           <section>
             {player(opposite(side))}
             <Board
               step={step}
               side={side}
-              go={go}
+              onMove={(uci) => go(tryMove(step, uci))}
               arrow={arrows ? (step.live?.score ?? step.point?.score)?.pv[0] : undefined}
             />
             {player(side)}

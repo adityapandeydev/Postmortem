@@ -82,6 +82,18 @@ async fn report(Json(filter): Json<crate::report::Filter>) -> Reply {
     })
 }
 
+async fn training(Json(action): Json<crate::training::Action>) -> Reply {
+    tokio::task::spawn_blocking(move || {
+        let mut db = Connection::open(DATABASE)?;
+        db.execute_batch("PRAGMA foreign_keys=ON")?;
+        crate::training::handle(&mut db, action)
+    })
+    .await
+    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?
+    .map(Json)
+    .map_err(|e| (StatusCode::UNPROCESSABLE_ENTITY, format!("{e:#}")))
+}
+
 async fn evaluate(fen: String) -> Reply {
     static LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let guard = LOCK.try_lock().map_err(|_| {
@@ -203,6 +215,7 @@ async fn listen() -> Result<()> {
         .route("/README.md", get(async || include_str!("../README.md")))
         .route("/api/games", get(async || read(archive).await))
         .route("/api/report", post(report))
+        .route("/api/training", post(training))
         .route(
             "/api/games/{id}",
             get(async |Path(id): Path<i64>| read(move |db| game(db, id)).await),

@@ -1,8 +1,3 @@
-header .switch {
-  color: var(--ink);
-  border-bottom: 2px solid var(--ink);
-  border-radius: 0;
-}
 .report {
   display: block;
   max-width: 1096px;
@@ -258,7 +253,7 @@ header .switch {
     display: none;
   }
 }
-@media (max-width: 490px) {
+@media (max-width: 540px) {
   header {
     flex-wrap: wrap;
     height: auto;

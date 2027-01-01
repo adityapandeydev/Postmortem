@@ -10,7 +10,7 @@ pub fn migrate(db: &mut Connection) -> Result<()> {
     db.execute_batch("PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;")?;
     let tx = db.transaction()?;
     let version: i64 = tx.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-    ensure!(version <= 3, "database needs a newer Postmortem");
+    ensure!(version <= 4, "database needs a newer Postmortem");
     if version == 0 {
         tx.execute_batch(include_str!("../migrations/001_import.sql"))?
     }
@@ -19,6 +19,9 @@ pub fn migrate(db: &mut Connection) -> Result<()> {
     }
     if version < 3 {
         tx.execute_batch(include_str!("../migrations/003_report.sql"))?
+    }
+    if version < 4 {
+        tx.execute_batch(include_str!("../migrations/004_training.sql"))?
     }
     tx.commit()?;
     Ok(())

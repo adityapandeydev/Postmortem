@@ -1,0 +1,66 @@
+.training-state {
+  max-width: 440px;
+  margin: 12vh auto;
+  padding: 24px;
+}
+.training .player span {
+  margin-left: auto;
+  font-size: 14px;
+}
+.training aside {
+  align-self: start;
+  margin-top: 48px;
+  height: auto;
+  padding: 22px;
+  overflow-wrap: anywhere;
+}
+.training p {
+  margin: 4px 0;
+}
+.training dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 6px 0 20px;
+  padding: 14px 0;
+  border-block: 1px solid var(--line);
+}
+.training dt {
+  font-size: 14px;
+  color: var(--muted);
+}
+.training dd {
+  grid-row: 2;
+  margin: 0;
+  font-weight: 600;
+  font-size: 18px;
+}
+.solution {
+  margin: 6px 0 10px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.training-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+@media (max-width: 800px), (max-height: 560px) {
+  .training aside {
+    margin-top: 0;
+    padding: 14px;
+  }
+  .training dl {
+    padding: 8px 0;
+    margin: 0 0 10px;
+  }
+  .training h1 {
+    font-size: 24px;
+    margin: 4px 0 8px;
+  }
+}
+@media (max-width: 360px) {
+  header button {
+    padding: 0 5px;
+  }
+}

@@ -1,19 +1,19 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Chessground } from '@lichess-org/chessground'
 import { compat, fen, parseSquare, type Color, type SquareName } from 'chessops'
-import { tryMove, type Step } from './replay'
+import type { Step } from './replay'
 import '@lichess-org/chessground/assets/chessground.base.css'
 import '@lichess-org/chessground/assets/chessground.cburnett.css'
 
 export function Board({
   step,
   side,
-  go,
+  onMove,
   arrow,
 }: {
   step: Step
   side: Color
-  go: (s: Step) => void
+  onMove?: (uci: string) => void
   arrow?: string
 }) {
   const host = useRef<HTMLDivElement>(null)
@@ -38,13 +38,13 @@ export function Board({
       selected: undefined,
       movable: {
         free: false,
-        color: p.turn,
-        dests: compat.chessgroundDests(p),
+        color: onMove ? p.turn : undefined,
+        dests: onMove ? compat.chessgroundDests(p) : new Map(),
         rookCastle: false,
         events: {
           after(from, to) {
             if (p.board.get(parseSquare(from)!)?.role === 'pawn' && /[18]$/.test(to)) promote(from + to)
-            else go(tryMove(step, from + to))
+            else onMove?.(from + to)
           },
         },
       },
@@ -60,7 +60,7 @@ export function Board({
           ]
         : [],
     )
-  }, [step, side, go, promotion, arrow])
+  }, [step, side, onMove, promotion, arrow])
   return (
     <div className="board" aria-label="Chessboard">
       <div ref={host} className="cg-wrap" />
@@ -76,7 +76,7 @@ export function Board({
             <button
               key={name}
               onClick={() => {
-                go(tryMove(step, promotion + 'qrbn'[i]))
+                onMove?.(promotion + 'qrbn'[i])
                 promote('')
               }}
             >
