@@ -132,7 +132,7 @@ struct Review {
     after: Vec<Line>,
 }
 
-fn positions(db: &Connection, id: i64) -> Result<Vec<Chess>> {
+pub(crate) fn positions(db: &Connection, id: i64) -> Result<Vec<Chess>> {
     let start: Option<String> =
         db.query_row("SELECT start_fen FROM games WHERE id=?", [id], |r| r.get(0))?;
     let mut pos: Chess = match start {
@@ -319,7 +319,10 @@ mod tests {
         storage::migrate(&mut db)?;
         let mut import = Import {
             db: &db,
-            accounts: &Accounts::default(),
+            accounts: &Accounts {
+                chess_com: "A".into(),
+                ..Accounts::default()
+            },
             counts: Default::default(),
         };
         import.file(&b"[White \"A\"]\n[Black \"B\"]\n\n1. f3 e5 2. g4 Qh4# 0-1"[..])?;
@@ -406,6 +409,18 @@ mod tests {
         assert_eq!(points[3]["review"]["severity"], "Blunder");
         assert_eq!(points[3]["review"]["before"].as_array().unwrap().len(), 3);
         assert_eq!(points[3]["review"]["after"][0]["pv"][0], "d8h4");
+        let report = crate::report::build(&db, Default::default())?;
+        assert_eq!(report["games"][0]["color"], "white");
+        assert!(report["top"].as_array().unwrap().is_empty());
+        assert!(
+            report["evidence"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|entry| entry["mine"] == true
+                    && entry["move"]["ply"] == 3
+                    && entry["move"]["kind"] == "Allowed mate")
+        );
         Ok(())
     }
     #[test]

@@ -3,6 +3,7 @@
 I built Postmortem as a local chess archive and analysis tool for one player.
 It imports standard chess games from Chess.com, Lichess and PGN files, runs
 Stockfish on both sides of each game, and shows the results on a replay board.
+The report compares recurring errors with those of the opponents in the same games.
 
 The application is a single Rust executable with an embedded React and
 TypeScript interface. SQLite holds the archive. Stockfish runs as a separate
@@ -69,6 +70,50 @@ demand, including on a variation played on the board.
 Pasting or dropping a PGN into the viewer opens it temporarily. The
 `import` command adds games to the archive.
 
+## How the report counts errors
+
+Open **Report** to filter analysed games by date, time control or the color
+you played. Only games with a matched username count. Select a finding to
+inspect both players' moves, then select a move to open the position before
+it. The next move in replay shows what happened. Reload after a batch of
+new analyses to refresh the report.
+
+I rank patterns by the sum of percentage points lost on confirmed errors.
+An error can appear in several rows. The denominator for each rate is the
+number of games in which you reached that situation, including games where
+you made no errors there. The comparison counts the opponents' corresponding
+errors in those same games. For openings, color refers to your side of the
+pairing. For tactics, every game counts.
+
+The report highlights up to three patterns where your rate exceeds the
+opponent rate, with at least ten relevant games and errors in at least
+three of them. Smaller samples are tentative. These are descriptive rules,
+not statistical significance tests. Trends compare the average loss per
+game in the earlier and later halves of at least ten dated games. Changes
+under half a percentage point per game are shown as steady.
+
+I use the position before the move for each classification.
+
+- The opening lasts through move ten. An endgame takes precedence when
+  both sides together have at most 20 points of non-pawn material, counting
+  minor pieces as 3, rooks as 5 and queens as 9. Mixed endings are Other.
+- Winning means at least 70% for the mover and losing means at most 30%.
+  The conversion row counts errors from winning positions in games the
+  player later drew or lost. The win count includes all completed games
+  where you reached that threshold on your turn.
+- Time pressure uses the clock before the move. For simple controls, time
+  spent is the previous clock plus increment minus the new clock. Unknown
+  values stay blank and missing starting clocks stay out of clock groups.
+- The tactical rules check Stockfish's line against legal positions.
+  A hung piece requires an immediate capture without a legal recapture.
+  Mate labels require a change in the forced outcome. Forks, pins, skewers
+  and discovered attacks require the line to collect material on the next
+  turn. A missed free capture requires no immediate legal recapture.
+  Ambiguous moves remain unclassified and never lead the report.
+
+SQLite caches the classifications on first use and invalidates them when
+analysis replaces a game's results.
+
 ## Running from source
 
 The build uses stable Rust, Node.js 24 with npm, CMake and a native C/C++
@@ -116,7 +161,7 @@ node --test ui/tests/replay.test.mjs
 
 The import tests use saved responses. With Stockfish installed,
 `cargo test -- --include-ignored` also checks engine recovery and the
-path from PGN import to an analysed replay.
+path from PGN import through analysis to replay and the report.
 
 The project is licensed under GPL-3.0-or-later. The board uses the Cburnett
 pieces distributed with [Chessground](https://github.com/lichess-org/chessground).

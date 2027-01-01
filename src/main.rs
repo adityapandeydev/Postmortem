@@ -3,8 +3,10 @@ mod config;
 mod engine;
 mod online;
 mod pgn;
+mod report;
 mod server;
 mod storage;
+mod tactics;
 use anyhow::{Context, Result, bail};
 use storage::Import;
 

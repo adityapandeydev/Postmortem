@@ -1,0 +1,278 @@
+header .switch {
+  color: var(--ink);
+  border-bottom: 2px solid var(--ink);
+  border-radius: 0;
+}
+.report {
+  display: block;
+  max-width: 1096px;
+  padding: 0 28px;
+  margin: 38px auto 80px;
+}
+.report-head,
+.filters,
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.report-head {
+  justify-content: space-between;
+  gap: 10px;
+}
+.report h1 {
+  font-size: 38px;
+  margin: 0;
+}
+.report h2 {
+  font-size: 26px;
+}
+.report-head span,
+.report p,
+.filters label,
+.example span,
+.sample-game span {
+  color: var(--muted);
+  font-size: 14px;
+}
+.filters {
+  margin: 20px 0 32px;
+  align-items: flex-end;
+}
+.filters label {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+}
+.filters input,
+.report select {
+  font: inherit;
+  min-width: 0;
+  width: 100%;
+  padding: 6px 10px;
+  height: 40px;
+  border: 1px solid #b9c4bb;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 6px;
+}
+.report-head select {
+  width: auto;
+  font-size: 14px;
+}
+.leads {
+  border-left: 3px solid #51796b;
+  background: var(--paper);
+  padding: 20px 26px;
+  margin-bottom: 32px;
+}
+.leads h2 {
+  margin-bottom: 10px;
+}
+.leads button,
+.sample-game,
+.positions .example {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 12px 0;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  gap: 15px;
+}
+.leads button {
+  font-size: 17px;
+  font-weight: 500;
+}
+.leads strong {
+  font: 18px Georgia;
+  color: var(--muted);
+}
+.leads svg,
+.sample-game svg {
+  margin-left: auto;
+  flex: none;
+}
+.leads p {
+  margin-top: 14px;
+}
+.patterns {
+  margin: 16px 0 10px;
+  background: var(--paper);
+  border-block: 1px solid #b9c4bb;
+}
+.pattern {
+  display: grid;
+  grid-template-columns: minmax(160px, 2.1fr) minmax(85px, 1fr) 0.6fr 0.55fr 0.85fr 0.9fr 1.3fr;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  border-radius: 0;
+  padding: 13px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.pattern:active,
+.report .sample-game:active,
+.leads button:active {
+  transform: none;
+}
+.pattern span:first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.pattern small {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.07em;
+}
+.pattern b {
+  font-size: 15px;
+}
+.pattern.labels {
+  font-weight: 600;
+  font-size: 13px;
+  background: #e7ebe3;
+  color: #405249;
+}
+.bar i {
+  background: #467262;
+  display: block;
+  height: 5px;
+  margin: 4px 0 0 auto;
+  border-radius: 2px;
+}
+.sample {
+  margin: 36px 0 12px;
+}
+.sample-game {
+  display: grid;
+  grid-template-columns: 110px 1fr 210px 85px 22px;
+  overflow-wrap: anywhere;
+}
+.positions {
+  max-width: min(600px, 94vw);
+}
+.positions .example {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.example svg {
+  vertical-align: middle;
+}
+.pick {
+  gap: 6px;
+}
+.pick button {
+  transition: transform 0.12s;
+  display: block;
+  text-align: left;
+  flex: 1;
+  padding: 10px 8px;
+  border: 1px solid var(--line);
+  font-size: 14px;
+}
+.pick span {
+  display: block;
+  font-weight: 400;
+  font-size: 13px;
+}
+.pick i {
+  display: block;
+  height: 4px;
+  margin-top: 6px;
+  background: currentColor;
+  border-radius: 2px;
+}
+.positions .pick button[aria-pressed='true'] {
+  background: var(--ink);
+  color: white;
+}
+.report [role='status'] {
+  background: var(--paper);
+}
+@media (max-width: 860px) {
+  .report {
+    margin: 22px auto 48px;
+    padding: 0 14px;
+  }
+  .report h1 {
+    font-size: 30px;
+  }
+  .report h2 {
+    font-size: 22px;
+  }
+  .filters {
+    gap: 10px;
+    margin: 15px 0;
+  }
+  .filters label {
+    flex: 1 1 40%;
+    min-width: 0;
+  }
+  .leads {
+    padding: 14px;
+  }
+  .leads button {
+    font-size: 15px;
+    gap: 8px;
+  }
+  .pattern {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 10px;
+    padding: 13px;
+  }
+  .pattern.labels {
+    display: none;
+  }
+  .pattern [data-name] {
+    text-align: left;
+    font-size: 13px;
+  }
+  .pattern [data-name]::before {
+    content: attr(data-name) ' ';
+    color: var(--muted);
+  }
+  .pattern [data-name='Trend'] {
+    grid-column: 1/-1;
+  }
+  .bar::before {
+    content: 'Loss (pp) ';
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .sample-game {
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .sample-game b {
+    grid-column: 1/-1;
+    grid-row: 1;
+  }
+  .sample-game svg {
+    display: none;
+  }
+}
+@media (max-width: 490px) {
+  header {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 8px 12px;
+    justify-content: space-between;
+  }
+  header .brand {
+    width: 100%;
+    margin-bottom: 3px;
+  }
+  header button {
+    min-height: 36px;
+  }
+  .positions {
+    padding: 14px;
+  }
+}

@@ -21,6 +21,7 @@ import { decode, end, type Step, type Source, type Summary } from './replay'
 import { Board } from './Board'
 import { Score } from './Score'
 import './style.css'
+import { Report } from './Report'
 
 async function request<T>(path: string, body?: string): Promise<T> {
   const res = await fetch('/api/' + path, body === undefined ? {} : { method: 'POST', body })
@@ -41,6 +42,8 @@ function clock(seconds?: number) {
 
 function App() {
   const [game, setGame] = useState(() => decode())
+  const [page, setPage] = useState<'start' | 'report' | 'board'>('start')
+  const [origin, setOrigin] = useState<{ step: Step; title: string }>()
   const { root, headers, source } = game
   const [step, setStep] = useState(root)
   const [side, orient] = useState<Color>('white')
@@ -80,10 +83,18 @@ function App() {
     show(which)
     play(false)
   }
-  function load(src: Source) {
+  function load(src: Source, ply = 0, title = '') {
     const next = decode(src)
+    let position = next.root
+    for (let i = 0; i < ply; i++) {
+      position = position.next[0]
+      if (!position) throw Error('This position is no longer available. Refresh the report.')
+    }
+    setOrigin(title ? { step: position, title } : undefined)
+    if (page === 'report') setPage('board')
+    window.scrollTo(0, 0)
     setGame(next)
-    go(next.root)
+    go(position)
     orient(src.color ?? 'white')
     open('')
   }
@@ -133,6 +144,7 @@ function App() {
   }, [playing, speed, step])
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (page === 'report') return
       if (
         document.querySelector('dialog[open]') ||
         e.altKey ||
@@ -154,7 +166,7 @@ function App() {
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [root, step, go])
+  }, [root, step, go, page])
   function player(color: Color) {
     const key = color === 'white' ? 'White' : 'Black'
     const rating = headers.get(key + 'Elo')
@@ -223,6 +235,17 @@ function App() {
         </div>
         <button
           disabled={busy}
+          className="switch"
+          onClick={() => {
+            play(false)
+            setPage(page === 'report' ? 'board' : 'report')
+            window.scrollTo(0, 0)
+          }}
+        >
+          {page === 'report' ? 'Board' : 'Report'}
+        </button>
+        <button
+          disabled={busy}
           onClick={() => {
             open('Archive')
             void run(() => library())
@@ -238,109 +261,122 @@ function App() {
       </header>
       {!panel && message}
       {busy && <div role="status">Loading games…</div>}
-      <main>
-        <section>
-          {player(opposite(side))}
-          <Board
-            step={step}
-            side={side}
-            go={go}
-            arrow={arrows ? (step.live?.score ?? step.point?.score)?.pv[0] : undefined}
+      {page !== 'start' && (
+        <div hidden={page !== 'report'}>
+          <Report
+            jump={(id, ply, title) =>
+              void run(async () => load(await request<Source>('games/' + id), ply, title))
+            }
           />
-          {player(side)}
-        </section>
-        <aside className={source?.analysis ? 'analysed' : ''}>
-          <div className="info">
-            <small>{source ? 'Game replay' : 'Free play'}</small>
-            <h1>
-              {opening ||
-                (source
-                  ? headers.get('Event')?.replace(/^\?$/, '') || 'Standard chess'
-                  : 'Explore a position')}
-            </h1>
-            {source ? (
-              <div className="meta">{meta.join('  ·  ')}</div>
-            ) : (
-              <p>Open a PGN, drop it here or play a move on the board.</p>
-            )}
-            {files.length > 1 && (
-              <button className="link" onClick={() => open('PGN games')}>
-                Browse {files.length} PGN games
+        </div>
+      )}
+      {page !== 'report' && (
+        <main>
+          <section>
+            {player(opposite(side))}
+            <Board
+              step={step}
+              side={side}
+              go={go}
+              arrow={arrows ? (step.live?.score ?? step.point?.score)?.pv[0] : undefined}
+            />
+            {player(side)}
+          </section>
+          <aside className={source?.analysis ? 'analysed' : ''}>
+            <div className="info">
+              <small>
+                {origin?.step === step ? 'Before ' + origin.title : source ? 'Game replay' : 'Free play'}
+              </small>
+              <h1>
+                {opening ||
+                  (source
+                    ? headers.get('Event')?.replace(/^\?$/, '') || 'Standard chess'
+                    : 'Explore a position')}
+              </h1>
+              {source ? (
+                <div className="meta">{meta.join('  ·  ')}</div>
+              ) : (
+                <p>Open a PGN, drop it here or play a move on the board.</p>
+              )}
+              {files.length > 1 && (
+                <button className="link" onClick={() => open('PGN games')}>
+                  Browse {files.length} PGN games
+                </button>
+              )}
+            </div>
+            <Evaluation
+              analysis={source?.analysis}
+              step={step}
+              root={root}
+              go={go}
+              working={working}
+              evaluate={evaluate}
+              arrows={arrows}
+              toggle={() => setArrows(!arrows)}
+            />
+            <div className="tools">
+              <strong>Moves</strong>
+              <button title="Flip board" aria-label="Flip board" onClick={() => orient(opposite(side))}>
+                <ArrowUpDown /> Flip
               </button>
-            )}
-          </div>
-          <Evaluation
-            analysis={source?.analysis}
-            step={step}
-            root={root}
-            go={go}
-            working={working}
-            evaluate={evaluate}
-            arrows={arrows}
-            toggle={() => setArrows(!arrows)}
-          />
-          <div className="tools">
-            <strong>Moves</strong>
-            <button title="Flip board" aria-label="Flip board" onClick={() => orient(opposite(side))}>
-              <ArrowUpDown /> Flip
-            </button>
-            <select
-              aria-label="Autoplay speed"
-              value={speed}
-              onChange={(e) => tempo(Number(e.target.value))}
-            >
-              {[2000, 1000, 500, 250].map((ms) => (
-                <option key={ms} value={ms}>
-                  {1000 / ms}×
-                </option>
-              ))}
-            </select>
-          </div>
-          <Score root={root} current={step} go={go} />
-          <nav aria-label="Replay controls">
-            <button
-              aria-label="First position"
-              title="Home"
-              disabled={!step.parent}
-              onClick={() => go(root)}
-            >
-              <ChevronsLeft />
-            </button>
-            <button
-              aria-label="Previous move"
-              title="Previous move (←)"
-              disabled={!step.parent}
-              onClick={() => go(step.parent!)}
-            >
-              <ChevronLeft />
-            </button>
-            <button
-              className="primary"
-              aria-label={playing ? 'Pause' : 'Play'}
-              disabled={!step.next.length}
-              onClick={() => play(!playing)}
-            >
-              {playing ? <Pause /> : <Play fill="currentColor" />}
-            </button>
-            <button
-              aria-label="Next move"
-              title="Next move (→)"
-              disabled={!step.next.length}
-              onClick={() => go(step.next[0])}
-            >
-              <ChevronRight />
-            </button>
-            <button
-              aria-label="Last position"
-              title="End"
-              disabled={!step.next.length}
-              onClick={() => go(end(step))}
-            >
-              <ChevronsRight />
-            </button>
-          </nav>
-        </aside>
-      </main>
+              <select
+                aria-label="Autoplay speed"
+                value={speed}
+                onChange={(e) => tempo(Number(e.target.value))}
+              >
+                {[2000, 1000, 500, 250].map((ms) => (
+                  <option key={ms} value={ms}>
+                    {1000 / ms}×
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Score root={root} current={step} go={go} />
+            <nav aria-label="Replay controls">
+              <button
+                aria-label="First position"
+                title="Home"
+                disabled={!step.parent}
+                onClick={() => go(root)}
+              >
+                <ChevronsLeft />
+              </button>
+              <button
+                aria-label="Previous move"
+                title="Previous move (←)"
+                disabled={!step.parent}
+                onClick={() => go(step.parent!)}
+              >
+                <ChevronLeft />
+              </button>
+              <button
+                className="primary"
+                aria-label={playing ? 'Pause' : 'Play'}
+                disabled={!step.next.length}
+                onClick={() => play(!playing)}
+              >
+                {playing ? <Pause /> : <Play fill="currentColor" />}
+              </button>
+              <button
+                aria-label="Next move"
+                title="Next move (→)"
+                disabled={!step.next.length}
+                onClick={() => go(step.next[0])}
+              >
+                <ChevronRight />
+              </button>
+              <button
+                aria-label="Last position"
+                title="End"
+                disabled={!step.next.length}
+                onClick={() => go(end(step))}
+              >
+                <ChevronsRight />
+              </button>
+            </nav>
+          </aside>
+        </main>
+      )}
       <dialog ref={modal} onCancel={() => open('')}>
         <div className="tools">
           <h2>{panel}</h2>

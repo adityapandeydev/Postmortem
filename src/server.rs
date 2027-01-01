@@ -66,6 +66,22 @@ pub(crate) fn game(db: &Connection, id: i64) -> rusqlite::Result<Value> {
     Ok(json!({"raw":raw,"opening":opening,"color":color,"clocks":clocks,"analysis":analysis}))
 }
 
+async fn report(Json(filter): Json<crate::report::Filter>) -> Reply {
+    tokio::task::spawn_blocking(move || {
+        let db = Connection::open(DATABASE)?;
+        crate::report::build(&db, filter)
+    })
+    .await
+    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?
+    .map(Json)
+    .map_err(|e| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Cannot build report: {e:#}"),
+        )
+    })
+}
+
 async fn evaluate(fen: String) -> Reply {
     static LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let guard = LOCK.try_lock().map_err(|_| {
@@ -186,6 +202,7 @@ async fn listen() -> Result<()> {
         .route("/viewer.css", get(css))
         .route("/README.md", get(async || include_str!("../README.md")))
         .route("/api/games", get(async || read(archive).await))
+        .route("/api/report", post(report))
         .route(
             "/api/games/{id}",
             get(async |Path(id): Path<i64>| read(move |db| game(db, id)).await),
